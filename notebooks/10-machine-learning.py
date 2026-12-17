@@ -486,6 +486,28 @@ def _(mo):
     return
 
 
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    accuracy_recency_only = validation_accuracy(LogisticRegression(), ["days_since_last"])
+    accuracy_recency_only
+    return (accuracy_recency_only,)
+
+
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    accuracy_orders_only = validation_accuracy(LogisticRegression(), ["log_orders"])
+    accuracy_orders_only
+    return (accuracy_orders_only,)
+
+
+@app.cell
+def _(accuracy_orders_only, accuracy_recency_only, mo):
+    mo.md(f"""
+    The validation accuracy is {accuracy_recency_only} with `days_since_last` alone, and {accuracy_orders_only} with `log_orders` alone. `log_orders` alone gets closer to the two-feature model's 0.7, so the number of past orders tells the model more about whether a customer comes back than recency does, on its own.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -670,6 +692,41 @@ def _(mo):
     return
 
 
+@app.cell
+def _(more_features, validation_accuracy):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    validation_accuracy(HistGradientBoostingClassifier(random_state=0), more_features)
+    return (HistGradientBoostingClassifier,)
+
+
+@app.cell
+def _(
+    HistGradientBoostingClassifier,
+    accuracy_score,
+    more_features,
+    training_features,
+):
+    boosting_model = HistGradientBoostingClassifier(random_state=0).fit(
+        training_features.select(more_features), training_features["bought_again"]
+    )
+    accuracy_score(
+        training_features["bought_again"],
+        boosting_model.predict(training_features.select(more_features)),
+    )
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    The boosting model is right on about 83 training customers in 100, but only about 66 on validation customers it did not train on: a gap of 17 points, bigger than the random forest with `min_samples_leaf=10` gave. So yes, it is overfitting.
+
+    **Model for the marketing team: the logistic regression on `first_features`.** Its validation accuracy (about 0.70) beats the random forest (about 0.65-0.68) and the boosting model (about 0.66), and it beats the baseline (about 0.51) by far. It also overfits the least, since a straight line cannot memorize individual customers, and it is the one whose coefficients a person can read and explain.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -815,6 +872,24 @@ def _(mo):
     2. In a markdown cell, name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
 
     **Going further.** Add the model to your product: go through sections 4 to 7 on your own table, and show each prediction with its result on the test rows.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **1. The prediction.** My product predicts the remaining budget a project should spend, or how much to cut back if it is over budget, a number. Each row would be a project at a point in time, for example one project checked each month. The features would come from its spending so far: the budget it was given, how much it has spent to date, how far along the project is, and its spending category. The data has rows whose answer is known in advance: past, finished projects, whose final spend we already have.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **2. The baseline and the test.** The baseline would be a model that learns nothing: for example, spend what is left of the budget evenly over the months remaining, the way `DummyClassifier` stands in for the logistic regression in section 5.
+
+    To test it before showing a prediction to a user, I would hold back some past projects the model never trained on, the way `test_customers` is kept aside from `training_customers`, and compare the model's predictions on those held-out projects to the baseline's, not just check that the answers differ across projects. A model that only gives different-looking answers could still be no closer to the real remaining spend than the baseline; checking against held-out projects with a known answer is what would show it is actually right more often.
     """)
     return
 

@@ -174,7 +174,7 @@ def _(mo):
 
     The next cell writes 12 names and counts how many of them are real towns. It starts from the same random seed every time, so you get the same names as everyone else.
 
-    1. 🙋 Before you change `LETTERS_LOOKED_AT` from `1` to `3`, write down whether you expect more real towns or fewer. Then change it and run the cell. *Check yourself: with 1 letter, 0 of 12 are real towns; with 3 letters, 7 of 12.*
+    1. 🙋 Before you change `LETTERS_LOOKED_AT` from `1` to `3`, write down whether you expect more real towns or fewer. Then change it and run the cell. *Check yourself: with 1 letter, 0 of 12 are real towns; with 3 letters, 7 of 12.* I expect more towns
     2. Set `LETTERS_LOOKED_AT` back to `1`. Change `TEMPERATURE` to `0.3`, then to `2.0`. In a markdown cell under it, name what changes in the names. *Check yourself: at 0.3 the names start* m, wan, bon, burton*; at 2.0 they start* gashfinachestin, nblepexfonen.
     3. Among the names that are not real towns, find one that sounds like a Massachusetts town. In a markdown cell, say what a person would need to know to tell that it is not one.
 
@@ -185,8 +185,8 @@ def _(mo):
 
 @app.cell
 def _(count_next_letters, random, town_names):
-    LETTERS_LOOKED_AT = 3
-    TEMPERATURE = 3
+    LETTERS_LOOKED_AT = 1
+    TEMPERATURE = 2
 
     _generator = random.Random(7)
     _counts = count_next_letters(town_names, LETTERS_LOOKED_AT)
@@ -195,6 +195,18 @@ def _(count_next_letters, random, town_names):
     ]
     real_towns_made = sum(made in town_names for made in made_names)
     made_names, f"{real_towns_made} of 12 are real towns"
+
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    I expect more towns
+
+    All of the names change when you change the tempreture from 0.3 to 2
+    I dont think any of these actually sound like towns and I think anyone would know that
+    """)
     return
 
 
@@ -301,6 +313,16 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    A apttern that it does with the names is it gets the last part if the names right but mixes up the first bit.
+
+    After changing those the names of the tons appear to read correct for me
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     > **Advanced**
     >
     > microgpt prints `num params: 4192` when it starts. Each token is one of 27: the 24 letters in the town names, the space, the hyphen and the marker for the start and end of a name. The model keeps 16 numbers for each token, and the parameters are its tables of numbers added together:
@@ -387,7 +409,7 @@ def _():
     def text_of(model_reply):
         return "".join(block.text for block in model_reply.content if block.type == "text")
 
-    SENTENCE = "Two children, a house around 800,000 dollars, close to Boston."
+    SENTENCE =   "We have two kids and about $800,000 to spend."
     return SENTENCE, text_of
 
 
@@ -429,11 +451,11 @@ def _(mo):
 
 
 @app.cell
-def _(MODEL, client, county_names, json, text_of):
+def _(MODEL, client, json, text_of, town_names):
     INSTRUCTIONS = (
         "Read what a home buyer wrote. Reply with JSON only, with two keys: "
         '"price", the price of the house in dollars as a number, and '
-        '"county", one of these Massachusetts counties: ' + ", ".join(county_names)
+        '"town", one of these Massachusetts counties: ' + ", ".join(town_names)
         + ", or null if the buyer names no place in Massachusetts."
     )
 
@@ -664,7 +686,7 @@ def _(mo):
 
 @app.cell
 def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
-    PRIORITY_SENTENCE = "We just want the smallest property tax bill we can find."
+    PRIORITY_SENTENCE =  "We want the cheapest houses we can find."
 
     def choose_priority(sentence):
         model_reply = client.messages.create(
@@ -728,7 +750,7 @@ def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
             thinking={"type": "disabled"},
             system=(
                 "Explain these facts to a home buyer in two sentences. "
-                "Use only the numbers given, and compute no new ones."
+                "Use only the numbers given."
             ),
             messages=[{"role": "user", "content": facts}],
         )
@@ -761,6 +783,19 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    2) it did not put anything in counties it just asked me questions, My Own product cannot have none there is always something to input because its pre made inputs.
+    3) It still returned no towns for me
+
+    4) The model updated when I asked about cheap homes
+
+    5) I still see nothing in numbers_not_given
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     # 4. Testing the AI Step
 
     One sentence that works tells you little. A test set is a list of sentences with the answer written next to each one before the model sees them. Run them all, and count how many come back right. When you change the instructions or the model, run the same list again and compare the count. Testing a model this way is called an **eval**.
@@ -778,7 +813,7 @@ def _():
         ("a town, not a county", "Close to Amherst for my job at the university, $550,000.", 550_000, "Hampshire"),
         ("a town named like another county", "Something in Franklin, around 450k.", 450_000, "Norfolk"),
         ("part of Boston", "A condo in Dorchester for $550,000.", 550_000, "Suffolk"),
-        ("no place at all", "We have two kids and about $800,000 to spend.", 800_000, None),
+        ("no place at all", "We have two kids and about $800,000 to spend.", 800_000, None)   # ("a town outside Massachusetts", "Something in Manchester, New Hampshire, around $400,000.", 400_000, None),),
     ]
     len(TEST_SENTENCES)
     return (TEST_SENTENCES,)
@@ -839,6 +874,18 @@ def _(mo):
     2. In a markdown cell, write the count, the cost of one request, and what that cost would be if 1,000 people used your product once a day for a month.
 
     **Going further.** Write a second version of `INSTRUCTIONS`, such as one that gives an example sentence and its JSON. Run the same sentences with each version and compare the count and the cost.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    1) My sentence did not work because it said there were to many sentences to unpack expected 4 got 5
+
+    2) The model got 1 of 6 right.
+    One request costs about $0.00078 (0.004688 / 6).
+    1,000 people once a day for a month is 30,000 requests, so about $23.44 (0.000781 × 30,000).
     """)
     return
 
